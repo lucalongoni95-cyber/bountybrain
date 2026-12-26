@@ -1,0 +1,1 @@
+{"description":"BountyBrain — a personal open-source bounty-hunting agent with Pinecone vector memory, built for Fly.io Hack-mas 2026.","engines":{"node":">=20"},"license":"MIT","name":"bountybrain","scripts":{"start":"node src/server.mjs","test":"node --test test/*.test.mjs"},"type":"module","version":"1.0.0"}

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BountyBrain — your bounty-hunting memory</title>
+<style>
+  :root{--bg:#0b0e14;--card:#141926;--card2:#1a2133;--line:#26304a;--text:#e8ecf6;--muted:#93a0bd;--pine:#7ee2a8;--accent:#ffb454;--bad:#ff7a7a;--mid:#ffd166}
+  *{box-sizing:border-box} body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#1d2b4d 0,var(--bg) 55%);color:var(--text)}
+  header{max-width:1100px;margin:0 auto;padding:28px 20px 8px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+  h1{margin:0;font-size:30px;letter-spacing:-.5px} h1 .brain{filter:drop-shadow(0 0 12px #ffb45466)}
+  .tag{color:var(--muted);margin-top:4px;font-size:14px}
+  .badge{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--mid)} .badge.live .dot{background:var(--pine);box-shadow:0 0 10px var(--pine)}
+  main{max-width:1100px;margin:0 auto;padding:16px 20px 48px;display:grid;grid-template-columns:1.15fr .85fr;gap:18px}
+  @media(max-width:860px){main{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:18px}
+  .card h2{margin:0 0 12px;font-size:16px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+  input,textarea{width:100%;background:#0d1220;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px 12px;font:inherit;font-size:14px}
+  textarea{min-height:96px;resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  button{margin-top:16px;width:100%;padding:13px;border:0;border-radius:12px;background:linear-gradient(90deg,#ffb454,#ff8a5c);color:#1a1206;font-weight:800;font-size:15px;cursor:pointer}
+  button:hover{filter:brightness(1.07)} button:disabled{opacity:.6;cursor:wait}
+  .verdict{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .verdict .big{font-size:34px;font-weight:900;letter-spacing:.02em}
+  .ATTACK{color:var(--pine)} .MAYBE{color:var(--mid)} .SKIP{color:var(--bad)}
+  .gauge{margin:10px 0}.gauge .lab{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:4px}
+  .bar{height:9px;background:#0d1220;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#5cc8ff,#7ee2a8);transition:width .7s ease}
+  .match{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#101627}
+  .match .t{font-weight:700;font-size:14px}.match .meta{color:var(--muted);font-size:12px;margin:3px 0 6px}
+  .match .lesson{font-size:13px;color:#cfe3d4;border-left:3px solid var(--pine);padding-left:9px;margin-top:7px}
+  .score-chip{float:right;background:#0d2b1a;color:var(--pine);border:1px solid #1f5c3a;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
+  .tagchip{display:inline-block;background:#1c2742;color:#a9bde0;border-radius:99px;padding:1px 8px;font-size:11px;margin:2px 2px 0 0}
+  ol.plan{margin:6px 0;padding-left:20px} ol.plan li{margin:7px 0;font-size:14px;line-height:1.45}
+  .trace{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted);background:#0d1220;border:1px solid var(--line);border-radius:10px;padding:10px 12px;white-space:pre-wrap}
+  .tl{position:relative;margin-left:8px;padding-left:20px;border-left:2px solid var(--line)}
+  .tl .ev{position:relative;padding:0 0 16px}
+  .tl .ev::before{content:"";position:absolute;left:-27px;top:4px;width:11px;height:11px;border-radius:50%;background:var(--pine);border:2px solid var(--bg)}
+  .tl .ev.lost::before{background:var(--bad)}
+  .tl .d{font-size:12px;color:var(--muted)} .tl .t{font-weight:700;font-size:14px;margin:2px 0}
+  .tl .m{font-size:12px;color:var(--muted)}
+  .hidden{display:none} .small{font-size:12px;color:var(--muted);line-height:1.5}
+  footer{max-width:1100px;margin:0 auto;padding:0 20px 34px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1><span class="brain">🧠</span> BountyBrain</h1>
+    <div class="tag">A personal agent that remembers every bounty you've hunted — so the next issue is never a cold start.</div>
+  </div>
+  <div id="badge" class="badge"><span class="dot"></span><span id="badgeText">checking Pinecone connector…</span></div>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <h2>🎯 New bounty issue</h2>
+      <label>Issue title</label>
+      <input id="title" value="Add tests for CSV/table export formatters — they crash on empty cells">
+      <label>Issue body</label>
+      <textarea id="body">Our CLI export helpers (table, csv, sparkline) have almost no test coverage and table() crashes when a cell is empty or null. We need unit tests for the formatters, edge cases included, and a fix for the crash. TypeScript/Node, vitest already set up. Bounty paid via escrow on merge.</textarea>
+      <div class="row">
+        <div><label>Payout</label><input id="payout" value="$90"></div>
+        <div><label>Repo</label><input id="repo" value="acme-cli"></div>
+      </div>
+      <button id="go">Ask BountyBrain →</button>
+      <p class="small">It embeds the issue, semantically searches your Pinecone memory of past hunts, reranks the closest wins, then scores fit / effort / payout and drafts an attack plan from your own lessons.</p>
+    </div>
+
+    <div id="result" class="card hidden" style="margin-top:18px">
+      <h2>⚖️ Verdict</h2>
+      <div class="verdict"><span id="verdict" class="big"></span><span id="verdictReason" class="small"></span></div>
+      <div id="gauges"></div>
+      <h2 style="margin-top:20px">🌲 Closest memories <span id="engine" class="small"></span></h2>
+      <div id="matches"></div>
+      <h2 style="margin-top:20px">🗺️ Attack plan (from your past wins)</h2>
+      <ol class="plan" id="plan"></ol>
+      <h2 style="margin-top:20px">🔎 Retrieval trace</h2>
+      <div class="trace" id="trace"></div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card">
+      <h2>🧠 Memory timeline</h2>
+      <div class="tl" id="timeline"></div>
+      <p class="small" id="memNote"></p>
+    </div>
+  </aside>
+</main>
+
+<footer>Built for Fly.io Hack-mas 2026 · Runs on a Sprite · Pinecone memory via Sprites connector gateway — <b>zero API keys on the box</b>.</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function loadStatus(){
+  const s = await (await fetch("/api/status")).json();
+  const live = s.pinecone.live;
+  $("badge").classList.toggle("live", live);
+  $("badgeText").textContent = live
+    ? `🌲 Pinecone LIVE via Sprites connector · index "${s.pinecone.index}"`
+    : "💾 Local fallback memory (attach Pinecone connector on the Sprite to go live)";
+  $("memNote").textContent = s.note;
+}
+async function loadTimeline(){
+  const {memories} = await (await fetch("/api/memories")).json();
+  $("timeline").innerHTML = memories.map(m => `
+    <div class="ev ${m.outcome!=="merged"?"lost":""}">
+      <div class="d">${esc(m.date)} · ${esc(m.repo)}</div>
+      <div class="t">${esc(m.title)}</div>
+      <div class="m">${m.outcome==="merged"?"✅ merged":"❌ "+esc(m.outcome)} · ${esc(m.payout||"")} · ~${esc(m.effortHours||"?")}h</div>
+      <div>${(m.tags||[]).map(t=>`<span class="tagchip">${esc(t)}</span>`).join("")}</div>
+    </div>`).join("");
+}
+function gauge(label, value, display){
+  return `<div class="gauge"><div class="lab"><span>${label}</span><span>${display}</span></div>
+          <div class="bar"><i style="width:${Math.round(value*100)}%"></i></div></div>`;
+}
+$("go").onclick = async () => {
+  $("go").disabled = true; $("go").textContent = "Searching memory…";
+  try{
+    const r = await (await fetch("/api/analyze",{method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({title:$("title").value,body:$("body").value,payout:$("payout").value,repo:$("repo").value})})).json();
+    $("result").classList.remove("hidden");
+    $("verdict").textContent = r.score.verdict;
+    $("verdict").className = "big " + r.score.verdict;
+    $("verdictReason").textContent = r.score.verdictReason;
+    $("gauges").innerHTML =
+      gauge("Fit with your past wins", r.score.fit, Math.round(r.score.fit*100)+"%") +
+      gauge("Effort (lower is better)", r.score.effortScore, "~"+r.score.effortHours+" h") +
+      gauge("Payout rate", r.score.payoutScore, r.score.ratePerHour ? "$"+r.score.ratePerHour+"/h" : "unknown") +
+      gauge("Overall", r.score.overall, Math.round(r.score.overall*100)+"%");
+    $("engine").textContent = `· engine: ${r.engine} · rerank: ${r.rerankedBy}`;
+    $("matches").innerHTML = r.matches.map(m => `
+      <div class="match"><span class="score-chip">${m.rerankScore!=null ? "rerank "+m.rerankScore : "sim "+m.score}</span>
+        <div class="t">${esc(m.title)}</div>
+        <div class="meta">${esc(m.repo)} · ${esc(m.date)} · ${esc(m.outcome)} · ${esc(m.payout||"")}</div>
+        <div>${(m.tags||[]).map(t=>`<span class="tagchip">${esc(t)}</span>`).join("")}</div>
+        ${m.lesson?`<div class="lesson">💡 ${esc(m.lesson)}</div>`:""}
+      </div>`).join("");
+    $("plan").innerHTML = r.plan.steps.map(s=>`<li>${esc(s)}</li>`).join("");
+    $("trace").textContent = r.trace.map(t=>`→ ${t.step}: ${t.engine}${t.hits!=null?` (${t.hits} hits)`:""}${t.kept!=null?` (kept ${t.kept})`:""}`).join("\n");
+    $("result").scrollIntoView({behavior:"smooth"});
+  } finally { $("go").disabled = false; $("go").textContent = "Ask BountyBrain →"; }
+};
+loadStatus(); loadTimeline();
+</script>
+</body>
+</html>
