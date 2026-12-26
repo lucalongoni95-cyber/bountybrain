@@ -18,7 +18,7 @@ export const PINECONE_INDEX = process.env.PINECONE_INDEX || "bountybrain";
 export const EMBED_MODEL = "multilingual-e5-large"; // 1024-dim hosted embeddings
 export const RERANK_MODEL = "bge-reranker-v2-m3";
 
-const TIMEOUT_MS = 1200;
+const TIMEOUT_MS = 8000;
 
 async function fetchJson(url, options = {}, fetchImpl = fetch) {
   const ctrl = new AbortController();
@@ -90,7 +90,7 @@ export class PineconeConnector {
   async embed(texts, inputType = "query") {
     const data = await this.post("/embed", {
       model: EMBED_MODEL,
-      inputs: texts,
+      inputs: texts.map((text) => ({ text })),
       parameters: { input_type: inputType, truncate: "END" },
     });
     const rows = data?.data;
@@ -118,7 +118,7 @@ export class PineconeConnector {
 
   /** Upsert one memory record (with its hosted embedding) into the index. */
   async upsert(record, vector) {
-    const data = await this.post(`/indexes/${PINECONE_INDEX}/upsert`, {
+    const data = await this.post(`/indexes/${PINECONE_INDEX}/vectors/upsert`, {
       vectors: [
         {
           id: record.id,
@@ -149,7 +149,8 @@ export class PineconeConnector {
     const data = await this.post("/rerank", {
       model: RERANK_MODEL,
       query,
-      documents,
+      documents: documents.map((text) => ({ text })),
+      rank_fields: ["text"],
       top_n: topN,
       return_documents: false,
       parameters: { truncate: "END" },
